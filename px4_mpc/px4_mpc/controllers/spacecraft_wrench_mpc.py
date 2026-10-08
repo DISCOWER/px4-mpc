@@ -76,10 +76,10 @@ class SpacecraftWrenchMPC():
         ocp.solver_options.N_horizon = N_horizon
 
         # set cost
-        Q_mat = [4e1, 4e1, 4e1,     # position
-                2e2, 2e2, 2e2,      # velocity
-                4e1, 4e1, 4e1,      # attitude (q_error_v)
-                6e0, 6e0, 6e0]      # angular velocity
+        Q_mat = [5e0, 5e0, 5e0,     # position
+                5e1, 5e1, 5e1,      # velocity
+                5e1, 5e1, 5e1,      # attitude (q_error_v)
+                1e1, 1e1, 1e1]      # angular velocity
         R_mat = [1e0, 1e0, 1e0,     # force
                 1e1, 1e1, 1e1]      # torque
 
