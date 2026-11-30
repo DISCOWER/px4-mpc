@@ -40,6 +40,7 @@ from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+from launch.conditions import IfCondition
 from ament_index_python.packages import get_package_share_directory
 import os
 import tempfile
@@ -88,6 +89,11 @@ def generate_launch_description():
         default_value='false',
         description='Running in SITL (default: false)'
     )
+    camera_arg = DeclareLaunchArgument(
+        'camera',
+        default_value='false',
+        description='Enable camera'
+    )
 
     namespace = LaunchConfiguration('namespace')
     mode = LaunchConfiguration('mode')
@@ -97,9 +103,9 @@ def generate_launch_description():
     skip_build = LaunchConfiguration('skip_build')
     kthspace_constraints = LaunchConfiguration('kthspace_constraints')
     sitl = LaunchConfiguration('sitl')
-
+    camera = LaunchConfiguration('camera')
+    
     ld = LaunchDescription()
-
     ld.add_action(namespace_arg)
     ld.add_action(mode_arg)
     ld.add_action(model_arg)
@@ -108,6 +114,7 @@ def generate_launch_description():
     ld.add_action(skip_build_arg)
     ld.add_action(kthspace_constraints_arg)
     ld.add_action(sitl_arg)
+    ld.add_action(camera_arg)
 
     ld.add_action(Node(
         package='px4_mpc',
@@ -123,11 +130,32 @@ def generate_launch_description():
             {'rviz_mode': ParameterValue(rviz_mode, value_type=str)},
             {'skip_build': skip_build},
             {'kthspace_constraints': kthspace_constraints},
-            {'sitl': sitl}
+            {'sitl': sitl},
+            {'camera': camera}
         ]
     ))
     ld.add_action(OpaqueFunction(function=launch_setup))
 
+    # ros2 launch realsense2_camera rs_launch.py publish_tf:=true
+    ld.add_action(Node(
+        package='tf2_ros',
+        executable='static_transform_publisher',
+        name='static_tf_world_to_inertial',
+        arguments=['0', '0', '0', '0', '0', '0', 'map', 'inertial'],
+        condition=IfCondition(camera)
+    ))
+    
+    ld.add_action(Node(
+        package='tf2_ros',
+        executable='static_transform_publisher',
+        name='static_tf_world_to_camera',
+        arguments=[
+                '--x', '2.0', '--y', '1.9', '--z', '2.75',
+                '--roll', '0.0', '--pitch', '0.94', '--yaw', '-1.57',
+                '--frame-id', 'map', '--child-frame-id', 'camera_link',
+            ],
+        condition=IfCondition(camera)
+    ))
     return ld
 
 def patch_rviz_config(original_config_path, namespace):
@@ -196,6 +224,7 @@ def launch_setup(context, *args, **kwargs):
             name='visualizer',
             parameters=[
                 {'px4_uses_ned': LaunchConfiguration('px4_uses_ned')},
+                {'camera': LaunchConfiguration('camera')}
             ]
         ))
         actions.append(Node(

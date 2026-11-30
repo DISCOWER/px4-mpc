@@ -127,6 +127,7 @@ class SpacecraftMPC(Node):
         self.declare_parameter('skip_build', False)
         self.declare_parameter('kthspace_constraints', False)
         self.declare_parameter('sitl', False)
+        self.declare_parameter('camera', False).value
 
         self.mode = self.get_parameter('mode').get_parameter_value().string_value
         self.get_logger().info(f"Mode: {self.mode}")
@@ -145,6 +146,8 @@ class SpacecraftMPC(Node):
         self.get_logger().info(f"KTH-Space constraints: {self.kthspace_constraints}")
         self.sitl = self.get_parameter('sitl').get_parameter_value().bool_value
         self.get_logger().info(f"SITL: {self.sitl}")
+        self.camera = self.get_parameter('camera').get_parameter_value().bool_value
+        self.get_logger().info(f"Camera: {self.camera}")
 
     def _set_model_parameters(self):
         if self.model_variant == 'atmos':
@@ -607,7 +610,7 @@ class SpacecraftMPC(Node):
         pose_msg.pose.orientation.z = attitude[3]
         pose_msg.pose.position.x = float(position[0])
         pose_msg.pose.position.y = float(position[1])
-        pose_msg.pose.position.z = float(position[2])
+        pose_msg.pose.position.z = float(position[2]) if not self.camera else float(0.0)
         return pose_msg
 
 
