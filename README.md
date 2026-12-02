@@ -133,6 +133,8 @@ Terminal 3: Start the MPC
 ros2 launch px4_mpc mpc_spacecraft_launch.py mode:=wrench rviz_mode:=setpoint
 ```
 
+The optional `model` argument selects the spacecraft variant. It defaults to `atmos` and also accepts `atmos_dual`.
+
 Switch the vehicle to offboard mode and arm it (see [PX4 Setup](#px4-setup)).
 
 The vehicle should now start following the desired setpoints.
@@ -142,7 +144,7 @@ The vehicle should now start following the desired setpoints.
 make px4_sitl_spacecraft gz_atmos_kthspacelab
 ```
 ```bash
-ros2 launch px4_mpc mpc_spacecraft_launch.py mode:=wrench rviz_mode:=off kthspace_constraints:=true
+ros2 launch px4_mpc mpc_spacecraft_launch.py mode:=wrench rviz_mode:=off kthspace_constraints:=true model:=atmos
 ```
 
 ### Spacecraft Control Modes

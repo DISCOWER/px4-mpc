@@ -56,6 +56,12 @@ def generate_launch_description():
         default_value='wrench',
         description='Mode of the controller (rate, wrench, direct_allocation, propeller)'
     )
+    model_arg = DeclareLaunchArgument(
+        'model',
+        default_value='atmos',
+        choices=['atmos', 'atmos_dual'],
+        description='Spacecraft model configuration (atmos or atmos_dual)'
+    )
     px4_uses_ned_arg = DeclareLaunchArgument(
         'px4_uses_ned',
         default_value='true',
@@ -85,6 +91,7 @@ def generate_launch_description():
 
     namespace = LaunchConfiguration('namespace')
     mode = LaunchConfiguration('mode')
+    model = LaunchConfiguration('model')
     px4_uses_ned = LaunchConfiguration('px4_uses_ned')
     rviz_mode = LaunchConfiguration('rviz_mode')
     skip_build = LaunchConfiguration('skip_build')
@@ -95,6 +102,7 @@ def generate_launch_description():
 
     ld.add_action(namespace_arg)
     ld.add_action(mode_arg)
+    ld.add_action(model_arg)
     ld.add_action(px4_uses_ned_arg)
     ld.add_action(rviz_mode_arg)
     ld.add_action(skip_build_arg)
@@ -110,6 +118,7 @@ def generate_launch_description():
         emulate_tty=True,
         parameters=[
             {'mode': mode},
+            {'model': model},
             {'px4_uses_ned': px4_uses_ned},
             {'rviz_mode': ParameterValue(rviz_mode, value_type=str)},
             {'skip_build': skip_build},
@@ -172,6 +181,14 @@ def launch_setup(context, *args, **kwargs):
     if rviz_mode in ('viz', 'setpoint'):
         rviz_config_path = os.path.join(get_package_share_directory('px4_mpc'), 'config.rviz')
         patched_config = patch_rviz_config(rviz_config_path, namespace)
+        actions.append(Node(
+            package='tf2_ros',
+            namespace='',
+            executable='static_transform_publisher',
+            name='world_to_map_transform',
+            arguments=['0', '0', '0', '0', '0', '0', 'world', 'map'],
+            output='screen'
+        ))
         actions.append(Node(
             package='px4_offboard',
             namespace=namespace,

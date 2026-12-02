@@ -41,10 +41,23 @@ class SpacecraftWrenchModel():
         self.name = 'spacecraft_wrench_model'
 
         # constants
-        self.mass = 17.8
-        self.inertia = np.diag([0.315]*3)
+        self.set_physical_parameters(18.0, np.diag([0.30] * 3))
         self.max_thrust = 2 * 1.4 * 2/3
         self.max_torque = 4 * 0.12 * 1.4 * 1/3
+
+    def set_physical_parameters(self, mass: float, inertia: np.ndarray) -> None:
+        inertia = np.array(inertia, dtype=float, copy=True)
+        if inertia.shape != (3, 3):
+            raise ValueError('Inertia must be a 3x3 matrix')
+        if mass <= 0:
+            raise ValueError('Mass must be positive')
+
+        mass_inv = 1.0 / mass
+        inertia_inv = np.linalg.inv(inertia)
+        self.mass = mass
+        self.mass_inv = mass_inv
+        self.inertia = inertia
+        self.inertia_inv = inertia_inv
 
     def get_acados_model(self) -> AcadosModel:
         model = AcadosModel()
@@ -71,13 +84,13 @@ class SpacecraftWrenchModel():
         xdot = cs.vertcat(p_dot, v_dot, q_dot, w_dot)
 
         q_normalized = q / cs.norm_2(q)
-        a_thrust = R.v_dot_q_cs(F, q_normalized)/self.mass
+        a_thrust = R.v_dot_q_cs(F, q_normalized) * self.mass_inv
 
         # dynamics
         f_expl = cs.vertcat(v,
                             a_thrust,
                             1 / 2 * cs.mtimes(R.skew_symmetric_cs(w), q_normalized),
-                            np.linalg.inv(self.inertia) @ (tau - cs.cross(w, self.inertia @ w))
+                            self.inertia_inv @ (tau - cs.cross(w, self.inertia @ w))
                             )
 
         f_impl = xdot - f_expl

@@ -51,14 +51,25 @@ class SpacecraftPropellerModel():
         self.name = 'spacecraft_propeller_model'
 
         # ---- constants -------------------------------------------------------
-        self.mass = 19.0
-        self.inertia_zz = 0.34
+        self.set_physical_parameters(20.5, np.diag([0.34] * 3))
         self.max_thrust = 1.5
         self.max_thrust_rate = 0.75
         self.torque_arm_length = 0.105
         self.min_thrust     = -self.max_thrust
-        self.mass_inv       = 1.0 / self.mass
-        self.inertia_zz_inv = 1.0 / self.inertia_zz
+
+    def set_physical_parameters(self, mass: float, inertia: np.ndarray) -> None:
+        inertia = np.array(inertia, dtype=float, copy=True)
+        if inertia.shape != (3, 3):
+            raise ValueError('Inertia must be a 3x3 matrix')
+        if mass <= 0:
+            raise ValueError('Mass must be positive')
+
+        mass_inv = 1.0 / mass
+        inertia_inv = np.linalg.inv(inertia)
+        self.mass = mass
+        self.mass_inv = mass_inv
+        self.inertia = inertia
+        self.inertia_inv = inertia_inv
 
     def get_acados_model(self) -> AcadosModel:
         model = AcadosModel()
@@ -109,7 +120,7 @@ class SpacecraftPropellerModel():
         a_thrust_planar     = R.v_dot_q_cs(F, q_n) * self.mass_inv
         a_thrust_planar[2]  = 0.0
         w_planar            = cs.vertcat(0.0, 0.0, w[2])
-        w_dot_planar        = cs.vertcat(0.0, 0.0, self.inertia_zz_inv * tau[2])
+        w_dot_planar        = cs.vertcat(0.0, 0.0, self.inertia_inv[2, 2] * tau[2])
         q_dot_planar        = 0.5 * cs.mtimes(R.skew_symmetric_cs(w_planar), q_n)
 
         # ---- Assign dynamics -------------------------------------------------

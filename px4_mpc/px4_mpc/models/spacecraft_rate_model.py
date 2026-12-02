@@ -33,6 +33,7 @@
 
 from acados_template import AcadosModel
 import casadi as cs
+import numpy as np
 import px4_mpc.utils.rotations as R
 
 class SpacecraftRateModel():
@@ -40,9 +41,23 @@ class SpacecraftRateModel():
         self.name = 'spacecraft_rate_model'
 
         # constants
-        self.mass = 17.8
+        self.set_physical_parameters(18.0, np.diag([0.30] * 3))
         self.max_thrust = 2 * 1.4
         self.max_rate = 0.5
+
+    def set_physical_parameters(self, mass: float, inertia: np.ndarray) -> None:
+        inertia = np.array(inertia, dtype=float, copy=True)
+        if inertia.shape != (3, 3):
+            raise ValueError('Inertia must be a 3x3 matrix')
+        if mass <= 0:
+            raise ValueError('Mass must be positive')
+
+        mass_inv = 1.0 / mass
+        inertia_inv = np.linalg.inv(inertia)
+        self.mass = mass
+        self.mass_inv = mass_inv
+        self.inertia = inertia
+        self.inertia_inv = inertia_inv
 
     def get_acados_model(self) -> AcadosModel:
         model = AcadosModel()
@@ -66,7 +81,7 @@ class SpacecraftRateModel():
         xdot = cs.vertcat(p_dot, v_dot, q_dot)
 
         q_normalized = q / cs.norm_2(q)
-        a_thrust = R.v_dot_q_cs(F, q_normalized)/self.mass
+        a_thrust = R.v_dot_q_cs(F, q_normalized) * self.mass_inv
 
         # dynamics
         f_expl = cs.vertcat(v,

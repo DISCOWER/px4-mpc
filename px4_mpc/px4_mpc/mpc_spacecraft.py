@@ -56,12 +56,14 @@ class SpacecraftMPC(Node):
     def __init__(self):
         super().__init__('spacecraft_mpc')
         self._setup_parameters()
+        self._set_model_parameters()
 
         # Create Spacecraft and controller objects
         if self.mode == 'rate':
             from px4_mpc.models.spacecraft_rate_model import SpacecraftRateModel
             from px4_mpc.controllers.spacecraft_rate_mpc import SpacecraftRateMPC
             self.model = SpacecraftRateModel()
+            self.model.set_physical_parameters(self.mass, self.inertia)
             self.mpc = SpacecraftRateMPC(model=self.model,
                                          skip_build=self.skip_build,
                                          kthspace_constraints=self.kthspace_constraints)
@@ -69,6 +71,7 @@ class SpacecraftMPC(Node):
             from px4_mpc.models.spacecraft_wrench_model import SpacecraftWrenchModel
             from px4_mpc.controllers.spacecraft_wrench_mpc import SpacecraftWrenchMPC
             self.model = SpacecraftWrenchModel()
+            self.model.set_physical_parameters(self.mass, self.inertia)
             self.mpc = SpacecraftWrenchMPC(model=self.model,
                                             skip_build=self.skip_build,
                                             kthspace_constraints=self.kthspace_constraints)
@@ -78,11 +81,14 @@ class SpacecraftMPC(Node):
         elif self.mode == 'lqr_wrench':
             from px4_mpc.models.spacecraft_wrench_model import SpacecraftWrenchModel
             from px4_mpc.controllers.spacecraft_wrench_lqr import SpacecraftWrenchLQR
-            self.mpc = SpacecraftWrenchLQR(model=SpacecraftWrenchModel())
+            self.model = SpacecraftWrenchModel()
+            self.model.set_physical_parameters(self.mass, self.inertia)
+            self.mpc = SpacecraftWrenchLQR(model=self.model)
         elif self.mode == 'direct_allocation':
             from px4_mpc.models.spacecraft_direct_allocation_model import SpacecraftDirectAllocationModel
             from px4_mpc.controllers.spacecraft_direct_allocation_mpc import SpacecraftDirectAllocationMPC
             self.model = SpacecraftDirectAllocationModel()
+            self.model.set_physical_parameters(self.mass, self.inertia)
             self.mpc = SpacecraftDirectAllocationMPC(model=self.model,
                                                      skip_build=self.skip_build,
                                                      kthspace_constraints=self.kthspace_constraints)
@@ -90,6 +96,7 @@ class SpacecraftMPC(Node):
             from px4_mpc.models.spacecraft_propeller_model import SpacecraftPropellerModel
             from px4_mpc.controllers.spacecraft_propeller_mpc import SpacecraftPropellerMPC
             self.model = SpacecraftPropellerModel()
+            self.model.set_physical_parameters(self.mass, self.inertia)
             self.mpc = SpacecraftPropellerMPC(model=self.model,
                                               skip_build=self.skip_build,
                                               kthspace_constraints=self.kthspace_constraints)
@@ -114,6 +121,7 @@ class SpacecraftMPC(Node):
 
     def _setup_parameters(self):
         self.declare_parameter('mode', 'wrench')
+        self.declare_parameter('model', 'atmos')
         self.declare_parameter('px4_uses_ned', True)
         self.declare_parameter('rviz_mode', 'setpoint')
         self.declare_parameter('skip_build', False)
@@ -122,6 +130,8 @@ class SpacecraftMPC(Node):
 
         self.mode = self.get_parameter('mode').get_parameter_value().string_value
         self.get_logger().info(f"Mode: {self.mode}")
+        self.model_variant = self.get_parameter('model').get_parameter_value().string_value
+        self.get_logger().info(f"Spacecraft model: {self.model_variant}")
         self.use_ned = self.get_parameter('px4_uses_ned').get_parameter_value().bool_value
         self.get_logger().info(f"PX4 uses NED frame: {self.use_ned}")
         self.rviz_mode = self.get_parameter('rviz_mode').get_parameter_value().string_value
@@ -135,6 +145,18 @@ class SpacecraftMPC(Node):
         self.get_logger().info(f"KTH-Space constraints: {self.kthspace_constraints}")
         self.sitl = self.get_parameter('sitl').get_parameter_value().bool_value
         self.get_logger().info(f"SITL: {self.sitl}")
+
+    def _set_model_parameters(self):
+        if self.model_variant == 'atmos':
+            self.mass = 18.0
+            self.inertia = np.diag([0.48, 0.48, 0.30])
+        elif self.model_variant == 'atmos_dual':
+            self.mass = 20.5
+            self.inertia = np.diag([0.55, 0.55, 0.34])
+        else:
+            raise ValueError(
+                f"Invalid model: {self.model_variant} (expected atmos or atmos_dual)"
+            )
 
     def set_publishers_subscribers(self):
         qos_fmu_in = QoSProfile(

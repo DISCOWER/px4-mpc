@@ -43,8 +43,8 @@ class SpacecraftRateMPC():
         self.skip_build = skip_build
         self.kthspace_constraints = kthspace_constraints
 
-        self.Tf = 4.0
-        self.N = 20
+        self.Tf = 3.0
+        self.N = 30
         self.x0 = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0])
 
         self.ocp_solver = self.setup(self.x0, self.N, self.Tf)
