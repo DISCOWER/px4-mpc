@@ -6,6 +6,7 @@
   <description>Model Predictive Control for spacecraft and multirotors running on PX4</description>
   <maintainer email="jalim@ethz.ch">Jaeyoung Lim</maintainer>
   <maintainer email="padr@kth.se">Pedro Roque</maintainer>
+  <maintainer email="eliaskra@kth.se">Elias Krantz</maintainer>
   <license>BSD-3-Clause</license>
 
   <buildtool_depend>python3-setuptools</buildtool_depend>

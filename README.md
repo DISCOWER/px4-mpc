@@ -56,6 +56,7 @@ Install the remaining dependencies (ROS 2 packages, NumPy, SciPy, CasADi, python
 ```bash
 rosdep update
 rosdep install --from-paths src --ignore-src -y
+pip3 install --user -r src/px4-mpc/px4_mpc/requirements.txt
 ```
 
 Build the workspace:

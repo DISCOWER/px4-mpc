@@ -186,7 +186,11 @@ def launch_setup(context, *args, **kwargs):
             namespace='',
             executable='static_transform_publisher',
             name='world_to_map_transform',
-            arguments=['0', '0', '0', '0', '0', '0', 'world', 'map'],
+            arguments=[
+                '--x', '0', '--y', '0', '--z', '0',
+                '--roll', '0', '--pitch', '0', '--yaw', '0',
+                '--frame-id', 'world', '--child-frame-id', 'map',
+            ],
             output='screen'
         ))
         actions.append(Node(

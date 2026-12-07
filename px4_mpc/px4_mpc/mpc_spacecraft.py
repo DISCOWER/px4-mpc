@@ -110,12 +110,10 @@ class SpacecraftMPC(Node):
         self.setpoint_position = np.array([0.0, 0.0, 0.0])
         self.setpoint_attitude = np.array([1.0, 0.0, 0.0, 0.0])
 
-        # Set initial timestamps
-        self.vehicle_odometry_timestamp = -np.inf
-        self.vehicle_status_timestamp = -np.inf
-
         # Setup publishers and subscribers
         self.set_publishers_subscribers()
+        self.vehicle_odometry_timestamp = self.get_clock().now().nanoseconds / 1e9
+        self.vehicle_status_timestamp = self.get_clock().now().nanoseconds / 1e9
         timer_period = 0.05 if self.mode == 'propeller' else 0.1
         self.timer = self.create_timer(timer_period, self.cmdloop_callback)
 

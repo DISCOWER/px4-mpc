@@ -59,7 +59,7 @@ class SpacecraftWrenchMPC():
         codegen_dir = os.path.join(package_root, 'mpc_codegen')
         json_path = os.path.join(codegen_dir, 'acados_ocp.json')
         os.makedirs(codegen_dir, exist_ok=True)
-        ocp.code_export_directory = codegen_dir
+        ocp.code_gen_options.code_export_directory = codegen_dir
 
         # set model
         model = self.model.get_acados_model()
